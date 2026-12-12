@@ -50,61 +50,6 @@ body.dragging { cursor: col-resize; user-select: none; }
 .drow .dwhat { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .drow .dt { flex: none; font-size: var(--fs-xs); }
 
-/* one-line now-playing strip; the station list opens in a popover above it */
-.rail-radio { position: relative; border-top: 1px solid var(--line); padding: var(--sp-1_5) var(--sp-2); }
-.rstrip { display: flex; align-items: center; gap: var(--sp-0_5); }
-.rstrip-main { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: var(--sp-2);
-               text-align: left; font-size: var(--fs-sm); color: var(--ink-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm); }
-.rstrip-main:hover { background: var(--panel-2); color: var(--ink); }
-.rstrip .rpbtn svg, .rstrip-main svg { display: block; flex: none; }
-.rail-radio.playing .rstrip-name { color: var(--ink); font-weight: 600; }
-.rstrip-name { flex: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rstrip-chev { color: var(--mut); font-size: var(--fs-micro); margin-left: auto; }
-.rpop { position: absolute; bottom: calc(100% + 6px); left: 8px; right: 8px; z-index: 40;
-        max-height: min(50vh, 420px); overflow-y: auto; padding: var(--sp-1_5);
-        background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--r-md);
-        box-shadow: 0 10px 28px rgb(var(--shadow-rgb) / calc(0.45 * var(--shadow-k))); }
-.rpop-now { display: flex; align-items: center; gap: var(--sp-1_5); padding: var(--sp-1) var(--sp-1) var(--sp-2) var(--sp-2);
-            margin-bottom: var(--sp-1); border-bottom: 1px solid var(--line); }
-.rpop-title { flex: 1; min-width: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--ink);
-              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-/* stations: quiet rows in the rail's idiom — the emoji is the glyph, no chrome */
-.rlist { display: flex; flex-direction: column; gap: 1px; }
-.rgrp { font-size: var(--fs-micro); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-        color: var(--mut); padding: var(--sp-2) var(--sp-2) var(--sp-1); }
-.rrow { display: flex; align-items: center; gap: var(--sp-2); width: 100%; text-align: left;
-        font-size: var(--fs-sm); color: var(--ink-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm); }
-.rrow:hover { background: var(--panel-2); color: var(--ink); }
-.rrow .rname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rrow .rgo { display: inline-flex; color: var(--mut); opacity: 0; }
-.rrow:hover .rgo, .rrow:focus-visible .rgo { opacity: 1; }
-.rrow.active { color: var(--ink); background: var(--panel-2); }
-
-/* 3-bar equalizer — animates only while playing, freezes on pause */
-.req { display: inline-flex; align-items: flex-end; gap: var(--sp-0_5); height: 11px; flex: none; }
-.req i { width: 2.5px; height: 100%; border-radius: 1px; background: var(--acc);
-         transform-origin: bottom; animation: eqbar 1s ease-in-out infinite; }
-.req i:nth-child(1) { animation-delay: -0.9s; }
-.req i:nth-child(2) { animation-delay: -0.45s; }
-.req.paused i { animation-play-state: paused; opacity: 0.55; }
-@keyframes eqbar { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
-
-/* opt-in video frame above the strip; hidden (height 0) it keeps the iframe mounted so sound continues */
-.rplayer { margin-bottom: var(--sp-1_5); border-radius: var(--r-md); overflow: hidden; background: #000; }
-.rplayer.audio { margin-bottom: 0; }
-.rplayer:not(.audio) { border: 1px solid var(--line-2); }
-.rpbtn { flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
-         border-radius: var(--r-sm); color: var(--mut); font-size: var(--fs-sm); text-decoration: none; }
-.rpbtn:hover { color: var(--ink); background: var(--line-2); }
-.rpframe { position: relative; width: 100%; height: var(--rph, 160px); }
-/* audio-only mode: the iframe stays mounted (sound continues) but occupies no space */
-.rplayer.audio .rpframe { height: 0; }
-.rpframe iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.rpresize { height: 9px; cursor: row-resize; background: var(--panel-2); border-bottom: 1px solid var(--line); }
-.rpresize:hover, .rpresize.drag { background: color-mix(in srgb, var(--acc) 35%, transparent); }
-body.rowdragging { cursor: row-resize; user-select: none; }
-
 /* one-line token summary — the detail lives in the tooltip and the Analytics overlay */
 .rail-foot { display: flex; align-items: center; gap: var(--sp-1_5); border-top: 1px solid var(--line);
              padding: var(--sp-1_5) var(--sp-2); font-size: var(--fs-sm); color: var(--mut); }

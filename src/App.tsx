@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAppDispatch, useAppSelector } from './store/hooks';
-import { cycleRadio, stopRadio, toggleRadioPause } from './store/uiSlice';
+import { useAppSelector } from './store/hooks';
 import { useEventStream } from './hooks/useEventStream';
 import { useTick } from './hooks/useTick';
 import { useUsage } from './hooks/useUsage';
@@ -26,7 +25,6 @@ export default function App() {
   useEventStream();
   useTick();
   useUrlState();
-  const dispatch = useAppDispatch();
   const refreshUsage = useUsage();
   const alerts = useAlerts();
   const term = useTerminal();
@@ -86,9 +84,6 @@ export default function App() {
     notes: () => setNotesOpen((v) => !v),
     terminal: term.supported && session ? () => term.primary(session) : undefined,
     help: () => setShortcutsOpen((v) => !v),
-    radioNext: () => dispatch(cycleRadio()),
-    radioPause: () => dispatch(toggleRadioPause()),
-    radioStop: () => dispatch(stopRadio()),
     close: () => {
       setMobileRailOpen(false);
       setInspectorEntry(null);

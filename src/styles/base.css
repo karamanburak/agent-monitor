@@ -34,7 +34,7 @@ h1, h2 { font-weight: 600; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 /* subtle physical top-edge highlight on raised surfaces */
-.agent, .ovbox, .rplayer, .trace, .dnow { box-shadow: 0 1px 0 var(--hi) inset; }
+.agent, .ovbox, .trace, .dnow { box-shadow: 0 1px 0 var(--hi) inset; }
 
 /* ---------- layout: session rail + detail pane ---------- */
 .shell { display: grid; grid-template-columns: var(--railw, 320px) 1fr; min-height: 0; }

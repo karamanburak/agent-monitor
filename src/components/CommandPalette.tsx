@@ -1,12 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
-  cycleRadio,
   selectSession,
   setRailStatus,
   setViewMode,
-  stopRadio,
-  toggleRadioPause,
   toggleTokens,
 } from '../store/uiSlice';
 import { displayStatus } from '../lib/constants';
@@ -124,19 +121,6 @@ export default function CommandPalette({
         dispatch(setRailStatus('failed')),
       ),
       cmd('filter-all', 'list', 'Filter: All sessions', 'filter all clear reset', () => dispatch(setRailStatus('all'))),
-      cmd(
-        'radio-next',
-        'music',
-        'Radio: play / next station (R)',
-        'radio music lofi vibe player next play extras',
-        () => dispatch(cycleRadio()),
-      ),
-      cmd('radio-pause', 'pause', 'Radio: play / pause (P)', 'radio music pause play resume extras', () =>
-        dispatch(toggleRadioPause()),
-      ),
-      cmd('radio-stop', 'volume-off', 'Radio: stop & hide (⇧R)', 'radio music stop off mute hide', () =>
-        dispatch(stopRadio()),
-      ),
       cmd('tokens', 'bar-chart', 'Toggle token usage footer', 'tokens cost usage footer money extras', () =>
         dispatch(toggleTokens()),
       ),
