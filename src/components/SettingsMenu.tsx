@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { setTermApp, toggleRadio, toggleTokens } from '../store/uiSlice';
+import { setTermApp, toggleTokens } from '../store/uiSlice';
 import { useTerminal } from '../hooks/useTerminal';
 import { useTheme } from '../hooks/useTheme';
 import Icon from './Icon';
@@ -17,7 +17,6 @@ export default function SettingsMenu({
 }) {
   const { theme, toggle: toggleTheme } = useTheme();
   const dispatch = useAppDispatch();
-  const showRadio = useAppSelector((s) => s.ui.showRadio);
   const showTokens = useAppSelector((s) => s.ui.showTokens);
   const [open, setOpen] = useState(false);
   const term = useTerminal();
@@ -108,18 +107,6 @@ export default function SettingsMenu({
             </span>
             <span className="si-lbl">Token usage footer</span>
             <Toggle on={showTokens} />
-          </button>
-          <button
-            className="setitem"
-            role="menuitemcheckbox"
-            aria-checked={showRadio}
-            onClick={() => dispatch(toggleRadio())}
-          >
-            <span className="si-ico" aria-hidden="true">
-              <Icon name="music" />
-            </span>
-            <span className="si-lbl">Radio player</span>
-            <Toggle on={showRadio} />
           </button>
           {term.supported && term.apps.length > 0 && (
             <button

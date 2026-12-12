@@ -47,9 +47,6 @@ export const SHORTCUTS: ShortcutDef[] = [
     combo: { key: 'Escape', anyShift: true },
     whileTyping: true,
   },
-  { id: 'radioNext', keys: ['R'], desc: 'Show the radio panel & jump to the next station', combo: { key: 'r' } },
-  { id: 'radioPause', keys: ['P'], desc: 'Play / pause the current radio station in place', combo: { key: 'p' } },
-  { id: 'radioStop', keys: ['⇧', 'R'], desc: 'Stop playback & hide the radio panel', combo: { key: 'r', shift: true } },
   { id: 'help', keys: ['?'], desc: 'Show this shortcuts panel', combo: { key: '?', anyShift: true } },
 ];
 

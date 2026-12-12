@@ -8,7 +8,6 @@ import { basename, rel } from '../lib/format';
 import { partitionSessions, sessionOneLiner } from '../lib/selectors';
 import { useNow } from '../hooks/useNow';
 import Icon from './Icon';
-import Radio from './Radio';
 import TokenFooter from './TokenFooter';
 import type { Session } from '../lib/types';
 
@@ -27,7 +26,6 @@ export default function Rail({
   const railStatus = useAppSelector((s) => s.ui.railStatus);
   const selectedId = useAppSelector((s) => s.ui.selectedId);
   const userPinned = useAppSelector((s) => s.ui.userPinned);
-  const showRadio = useAppSelector((s) => s.ui.showRadio);
   const showTokens = useAppSelector((s) => s.ui.showTokens);
   const nowSec = Math.floor(useNow() / 1000); // keeps relative times + status decay fresh
 
@@ -258,7 +256,6 @@ export default function Rail({
           </details>
         )}
       </div>
-      {showRadio && <Radio />}
       {showTokens && <TokenFooter onRefresh={onRefreshUsage} onOpenStats={onOpenStats} />}
       <div
         className="rail-resize"

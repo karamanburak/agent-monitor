@@ -239,7 +239,7 @@ export default function EmptyState({
           )}
         </div>
         <div className="dempty-hint">
-          Finished sessions live under “Finished” in the sidebar. Press <kbd>R</kbd> for some lofi while you wait.
+          Finished sessions live under “Finished” in the sidebar.
         </div>
       </div>
     </div>

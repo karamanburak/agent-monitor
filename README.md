@@ -103,7 +103,7 @@ src/
                         shortcuts (the one keyboard-shortcut registry), toolIcon, terminal
   hooks/                useEventStream, useTick, useUsage, useAlerts, useTheme, useNow,
                         useHotkeys, useUrlState, useTerminal
-  components/           TopBar, Rail, Radio, TokenFooter, Detail, AgentLane,
+  components/           TopBar, Rail, TokenFooter, Detail, AgentLane,
                         Timeline, Trace, Inspector, Overlay, StatsOverlay, HistoryOverlay, Toast,
                         TerminalActions, Analysis
   styles/               index.css (import order) · tokens.css (all colors & scales,
@@ -213,10 +213,6 @@ on the right.
   own local transcripts, priced at API list rates (an estimate, not your plan
   bill). Edit rates in `server/helpers/pricing.ts`. Can be hidden from
   Settings.
-- **Vibe · Live** — inline lofi/radio player; off by default. Press `R` to
-  reveal it and cycle stations, `P` to pause/resume the current one in place,
-  `Shift+R` to stop & hide it entirely, or toggle it from Settings / the
-  command palette.
 
 ## Desktop companion (macOS)
 
