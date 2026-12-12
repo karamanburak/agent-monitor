@@ -32,7 +32,10 @@ export default function TokenFooter({
     b ? `${label} ${fmtTokens(b.input + b.output)} · ${fmtMoney(b.cost)}` : null;
   const tip = [
     'Tokens in+out on this Mac · $ = API list-price equivalent, NOT your plan bill',
-    d && [line('Today', d.today), line('7d', d.week), line('30d', d.month), line('Year', d.year)].filter(Boolean).join('   '),
+    d &&
+      [line('Today', d.today), line('7d', d.week), line('30d', d.month), line('Year', d.year)]
+        .filter(Boolean)
+        .join('   '),
     meta,
     'Click for full analytics',
   ]

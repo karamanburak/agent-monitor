@@ -56,10 +56,7 @@ export function useTerminal() {
   );
 
   // the one-key / one-click default: live sessions jump, finished ones open a terminal in their folder
-  const primary = useCallback(
-    (s: Session) => run(s, displayStatus(s) === 'ended' ? 'open' : 'focus'),
-    [run],
-  );
+  const primary = useCallback((s: Session) => run(s, displayStatus(s) === 'ended' ? 'open' : 'focus'), [run]);
 
   return { supported: info.supported, apps: info.apps, app, run, primary };
 }

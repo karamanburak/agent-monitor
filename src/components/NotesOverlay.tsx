@@ -65,12 +65,7 @@ export default function NotesOverlay({ open, onClose }: { open: boolean; onClose
                 <div className="notetext">{n.text}</div>
                 <div className="notemeta">
                   <span>{stamp(n.created_at)}</span>
-                  <button
-                    className="notedel"
-                    aria-label="Delete note"
-                    title="Delete note"
-                    onClick={() => remove(n.id)}
-                  >
+                  <button className="notedel" aria-label="Delete note" title="Delete note" onClick={() => remove(n.id)}>
                     <Icon name="x-circle" size={13} />
                   </button>
                 </div>

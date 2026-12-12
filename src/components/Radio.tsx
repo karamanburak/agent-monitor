@@ -158,7 +158,9 @@ export default function Radio() {
       )}
       {/* the iframe/audio stay mounted while a station plays, so sound survives video-off */}
       <div className={'rplayer' + (cur?.yt && video ? '' : ' audio')} hidden={!cur}>
-        {cur?.yt && video && <div className="rpresize" ref={grip} title="Drag to resize" onPointerDown={onGripDown}></div>}
+        {cur?.yt && video && (
+          <div className="rpresize" ref={grip} title="Drag to resize" onPointerDown={onGripDown}></div>
+        )}
         <div className="rpframe">
           {cur?.yt && (
             <iframe

@@ -2,6 +2,7 @@ import ReactDOM from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { store } from './store';
 import App from './App';
+import ErrorBoundary from './components/ErrorBoundary';
 import { ToastProvider } from './components/Toast';
 import TipLayer from './components/Tip';
 import 'goey-toast/styles.css';
@@ -12,7 +13,9 @@ import './styles/index.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <Provider store={store}>
     <ToastProvider>
-      <App />
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
       <TipLayer />
     </ToastProvider>
   </Provider>,

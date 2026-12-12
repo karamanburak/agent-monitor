@@ -1,9 +1,15 @@
 import type http from 'node:http';
-import { readBody } from '../helpers/http';
+import { fromLocalOrigin, readBody } from '../helpers/http';
 import { addClient, getHistorySnapshot, handleEvent, removeClient } from '../models/eventStore';
 import { EVENT_BODY_LIMIT } from '../validations/requests';
 
 export function postEvent(req: http.IncomingMessage, res: http.ServerResponse): void {
+  // hooks post with curl (no Origin); a web page on another site must not be able to inject events
+  if (!fromLocalOrigin(req)) {
+    res.writeHead(403);
+    res.end();
+    return;
+  }
   readBody(req, EVENT_BODY_LIMIT, (body) => {
     handleEvent(body);
     res.writeHead(204);

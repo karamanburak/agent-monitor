@@ -278,10 +278,16 @@ export default function Trace({
   const ext = Math.max(1, maxT - minT);
   const mmx = (tt: number) => TR_LABELW + ((tt - minT) / ext) * trackW;
   const mmEls: JSX.Element[] = [];
+  // a long session has thousands of calls on a few hundred pixels: draw each pixel column
+  // once per row (failures always win a column), so the overview stays a few hundred nodes
+  const mmSeen = new Set<string>();
   tools.forEach((en, i) => {
     const l = mmx(en.t);
     const wpx = Math.max(1.5, ((en.dur ?? now - en.t) / ext) * trackW);
     const c = en.ok === false ? 'fail' : en.agent ? 'agent' : '';
+    const col = `${c}:${Math.round(l)}:${Math.round(wpx)}`;
+    if (mmSeen.has(col)) return;
+    mmSeen.add(col);
     mmEls.push(
       <i
         key={'mi' + i}
@@ -382,7 +388,9 @@ export default function Trace({
     const leg = legendFor(sa.id);
     // codename only when two lanes would otherwise share a label
     const laneName =
-      (typeCount.get(sa.type) || 0) > 1 ? `${agentTypeLabel(sa.type)} · ${leg.f.split(' ').pop()}` : agentTypeLabel(sa.type);
+      (typeCount.get(sa.type) || 0) > 1
+        ? `${agentTypeLabel(sa.type)} · ${leg.f.split(' ').pop()}`
+        : agentTypeLabel(sa.type);
     const saTools = tools.filter((en) => en.agent === sa.id);
     const saBusy = laneBusy(saTools);
     const lifeEnd = sa.running ? now : sa.stopped || sa.started;

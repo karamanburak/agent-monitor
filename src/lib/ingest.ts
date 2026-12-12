@@ -98,9 +98,13 @@ function clearWaiting(s: Session): void {
   s.waitingSince = 0;
 }
 
+// Rows kept per session. Generous on purpose: the longest real sessions are a few thousand
+// rows, and the list only puts open turns (in slices) into the DOM.
+export const TIMELINE_CAP = 5000;
+
 function pushTl(s: Session, entry: TimelineEntry): void {
   s.timeline.push(entry);
-  if (s.timeline.length > 120) {
+  if (s.timeline.length > TIMELINE_CAP) {
     const dropped = s.timeline.shift();
     if (dropped && dropped.kind === 'tool' && dropped.dur === null) delete s.pending[dropped.id];
   }
@@ -383,6 +387,21 @@ export function replaySession(events: HookEvent[]): Record<string, Session> {
   };
   for (const ev of events) applyEvent(tmp, ev, false);
   return tmp.sessions;
+}
+
+// The whole session rebuilt from its stored events (`GET /session`). The live stream only
+// replays the last events across all sessions, so a long session opens without its start.
+export function fullSession(id: string, events: HookEvent[]): Session | null {
+  const s = replaySession(events)[id];
+  if (!s) return null;
+  s.full = true;
+  return s;
+}
+
+// A rebuilt session may replace the live one only if it is not behind it: events that
+// arrived while it was being fetched are in the live copy but not in the rebuild.
+export function canHydrate(live: Session | undefined, full: Session): boolean {
+  return !live || full.lastSeen >= live.lastSeen;
 }
 
 // Per-second housekeeping: prune old sessions and reap stalled subagents.

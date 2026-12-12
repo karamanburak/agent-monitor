@@ -143,7 +143,9 @@ export default function App() {
       <Inspector
         entry={inspectorEntry}
         agentType={
-          inspectorEntry?.agent ? session?.subagents.find((x) => String(x.id) === inspectorEntry.agent)?.type : undefined
+          inspectorEntry?.agent
+            ? session?.subagents.find((x) => String(x.id) === inspectorEntry.agent)?.type
+            : undefined
         }
         onClose={() => setInspectorEntry(null)}
       />

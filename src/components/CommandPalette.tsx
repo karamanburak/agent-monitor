@@ -109,13 +109,7 @@ export default function CommandPalette({
       cmd('view-trace', 'gantt', 'View: Trace waterfall', 'view trace waterfall zoom', () =>
         dispatch(setViewMode('trace')),
       ),
-      cmd(
-        'grid',
-        'grid',
-        'Open Grid (G)',
-        'grid overview cards all sessions activity feed dashboard',
-        onOpenGrid,
-      ),
+      cmd('grid', 'grid', 'Open Grid (G)', 'grid overview cards all sessions activity feed dashboard', onOpenGrid),
       cmd('stats', 'bar-chart', 'Open Stats', 'stats analytics tokens usage overlay', onOpenStats),
       cmd('history', 'history', 'Open History', 'history past sessions replay browse', onOpenHistory),
       cmd('notes', 'note', 'Open Notes (N)', 'notes scratchpad memo todo write', onOpenNotes),
@@ -146,7 +140,13 @@ export default function CommandPalette({
       cmd('tokens', 'bar-chart', 'Toggle token usage footer', 'tokens cost usage footer money extras', () =>
         dispatch(toggleTokens()),
       ),
-      cmd('shortcuts', 'keyboard', 'Keyboard shortcuts (?)', 'shortcuts keyboard help keys cheatsheet', onOpenShortcuts),
+      cmd(
+        'shortcuts',
+        'keyboard',
+        'Keyboard shortcuts (?)',
+        'shortcuts keyboard help keys cheatsheet',
+        onOpenShortcuts,
+      ),
     );
     return out;
   }, [

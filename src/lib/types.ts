@@ -143,6 +143,8 @@ export interface Subagent {
 
 export interface Session {
   id: string;
+  // rebuilt from the session's complete stored log (not just the live stream's recent tail)
+  full?: boolean;
   cwd: string;
   source: string;
   firstSeen: number;
@@ -222,6 +224,8 @@ export interface SetupInfo {
   registered: string[];
   missing: string[];
   otherPath: boolean;
+  otherHook?: string;
+  otherHookExists?: boolean;
   eventCount: number;
 }
 // A project-wide note, persisted server-side — separate from the per-session NoteEntry above.

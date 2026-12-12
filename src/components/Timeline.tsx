@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { useAppSelector } from '../store/hooks';
 import { clock, fmtDur, fmtMoney, fmtTokens } from '../lib/format';
 import { KIND_COLOR } from '../lib/constants';
@@ -37,7 +37,8 @@ function RunningFor({ since }: { since: number }) {
   );
 }
 
-function TlRow({
+// memoised: the list re-renders every second (live clocks), but a settled row never changes
+const TlRow = memo(function TlRow({
   en,
   words,
   onInspect,
@@ -165,7 +166,10 @@ function TlRow({
       </span>
     </div>
   );
-}
+});
+
+// Rows put in the DOM per open turn; the rest wait behind "Show more".
+const TURN_PAGE = 200;
 
 // does this entry's own text mention every word in the query?
 function matchesFilter(en: TimelineEntry, words: string[]): boolean {
@@ -192,12 +196,17 @@ export default function Timeline({
 }) {
   const failOnlyGlobal = useAppSelector((s) => s.ui.failOnly);
   const failOnly = failOnlyOverride ?? failOnlyGlobal;
-  const words = (filterQuery || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words = useMemo(() => (filterQuery || '').trim().toLowerCase().split(/\s+/).filter(Boolean), [filterQuery]);
   const usage = useAppSelector((s) => s.usage);
   const now = useNow();
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  // turn key → how many of its rows are shown (default TURN_PAGE)
+  const [shown, setShown] = useState<Record<string, number>>({});
 
-  useEffect(() => setOpen({}), [session.id]);
+  useEffect(() => {
+    setOpen({});
+    setShown({});
+  }, [session.id]);
 
   const { pre, turns } = useMemo(() => buildTurns(session), [session.timeline, session]);
 
@@ -273,6 +282,7 @@ export default function Timeline({
       }
       const isOpen = turn.key in open ? open[turn.key] : i === 0 || failOnly || words.length > 0;
       const c = costByKey[turn.key];
+      const limit = shown[turn.key] || TURN_PAGE;
       return (
         <details
           key={turn.key}
@@ -324,7 +334,20 @@ export default function Timeline({
             <span className="carr">▼</span>
           </summary>
           {/* closed turns keep their body out of the DOM — long sessions stay cheap to render */}
-          {isOpen && <div className="tbody">{rows([...entries].reverse(), clock(turn.prompt.t))}</div>}
+          {isOpen && (
+            <div className="tbody">
+              {rows([...entries].reverse().slice(0, limit), clock(turn.prompt.t))}
+              {entries.length > limit && (
+                <button
+                  className="tl-more"
+                  onClick={() => setShown((prev) => ({ ...prev, [turn.key]: limit + TURN_PAGE * 5 }))}
+                >
+                  Show {Math.min(TURN_PAGE * 5, entries.length - limit)} earlier rows
+                  <span className="tl-moreleft"> · {entries.length - limit} hidden</span>
+                </button>
+              )}
+            </div>
+          )}
         </details>
       );
     })

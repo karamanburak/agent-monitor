@@ -2,11 +2,12 @@ import type http from 'node:http';
 import { sendJson } from '../helpers/http';
 import { searchEvents, type SearchHit } from '../models/db';
 import { buildHistory, sessionEvents } from '../models/historyStore';
+import type { HistorySummary } from '../models/historySummary';
 import { idParam } from '../validations/requests';
 import type { Event } from '../types';
 
 export function getHistory(_req: http.IncomingMessage, res: http.ServerResponse): void {
-  let sessions: any[] = [];
+  let sessions: HistorySummary[] = [];
   try {
     sessions = buildHistory();
   } catch {}

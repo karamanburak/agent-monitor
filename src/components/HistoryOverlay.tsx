@@ -23,6 +23,9 @@ function Snip({ text }: { text: string }) {
   return <span className="hsnip">{parts.map((p, i) => (i % 2 ? <mark key={`${i}${p}`}>{p}</mark> : p))}</span>;
 }
 
+// stable identity so memoised timeline rows are not re-rendered every second
+const noInspect = () => {};
+
 export default function HistoryOverlay({
   open,
   onClose,
@@ -207,7 +210,10 @@ export default function HistoryOverlay({
                       onClick={() => openSession(s.id)}
                     >
                       <span className="hr1">
-                        <span className={'dot ' + state} title={state === 'open' ? 'No session end was recorded' : state}></span>
+                        <span
+                          className={'dot ' + state}
+                          title={state === 'open' ? 'No session end was recorded' : state}
+                        ></span>
                         <span className="hname">{basename(s.cwd)}</span>
                         <span className="hwhen" title={`Last activity · ${stamp(s.lastSeen)}`}>
                           {rel(s.lastSeen)} ago
@@ -272,8 +278,8 @@ function PastSession({ s, toast }: { s: Session; toast: (m: string, k?: 'ok' | '
         </div>
         <div className="hstats">
           <b>{s.toolCount}</b> tool call{s.toolCount === 1 ? '' : 's'} · <b>{s.failCount}</b> failed ·{' '}
-          <b>{s.subagents.length}</b> subagent{s.subagents.length === 1 ? '' : 's'} ·{' '}
-          {clock(s.firstSeen)}–{clock(s.lastSeen)}
+          <b>{s.subagents.length}</b> subagent{s.subagents.length === 1 ? '' : 's'} · {clock(s.firstSeen)}–
+          {clock(s.lastSeen)}
           {mdl ? ` · ${mdl}` : ''}
         </div>
       </div>
@@ -286,7 +292,7 @@ function PastSession({ s, toast }: { s: Session; toast: (m: string, k?: 'ok' | '
         </div>
       )}
       <div className="tl">
-        <Timeline session={s} onInspect={() => {}} failOnlyOverride={false} />
+        <Timeline session={s} onInspect={noInspect} failOnlyOverride={false} />
       </div>
     </>
   );

@@ -149,8 +149,20 @@ function SetupHelp({ connected }: { connected: boolean }) {
 
       {setup?.otherPath && (
         <div className="setup-warn" role="status">
-          <Icon name="alert" size={12} /> The registered hook points at a <b>different</b> copy of{' '}
-          <code>hook-forward.sh</code>. That's fine if it exists — otherwise re-copy the config above.
+          <Icon name="alert" size={12} />
+          <span>
+            {setup.otherHookExists ? (
+              <>
+                Your hook runs a <b>different</b> copy of <code>hook-forward.sh</code>: <code>{setup.otherHook}</code>.
+                It still works, but new features land in this folder's copy — re-copy the config above to use it.
+              </>
+            ) : (
+              <>
+                Your hook runs <code>{setup.otherHook || 'hook-forward.sh'}</code>, which <b>doesn't exist</b>, so no
+                events can arrive. Re-copy the config above into <code>~/.claude/settings.json</code>.
+              </>
+            )}
+          </span>
         </div>
       )}
 

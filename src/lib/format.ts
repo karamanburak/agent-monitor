@@ -24,7 +24,11 @@ export function rel(ts: number): string {
   if (d < 5) return 'now';
   if (d < 60) return Math.floor(d) + 's';
   if (d < 3600) return Math.floor(d / 60) + 'm';
-  return Math.floor(d / 3600) + 'h';
+  if (d < 86400) return Math.floor(d / 3600) + 'h';
+  const days = Math.floor(d / 86400);
+  if (days < 30) return days + 'd';
+  if (days < 365) return Math.floor(days / 30) + 'mo';
+  return Math.floor(days / 365) + 'y';
 }
 
 export function fmtDur(ms: number): string {

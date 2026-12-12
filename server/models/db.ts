@@ -100,17 +100,44 @@ if (ftsReady) {
   }
 }
 
+// Delete whole sessions whose last event is older than `days` (never half a session),
+// plus stray old rows without a session id. Returns what was removed.
+export function pruneOldSessions(days: number, now = Date.now()): { sessions: number; events: number } {
+  if (!(days > 0)) return { sessions: 0, events: 0 };
+  const cutoff = now - days * 24 * 60 * 60 * 1000;
+  const run = db.transaction(() => {
+    const old = db
+      .query(
+        'SELECT session_id FROM events WHERE session_id IS NOT NULL GROUP BY session_id HAVING MAX(received_at) < ?',
+      )
+      .all(cutoff) as { session_id: string }[];
+    let events = 0;
+    const del = db.prepare('DELETE FROM events WHERE session_id = ?');
+    for (const r of old) events += del.run(r.session_id).changes;
+    events += db.query('DELETE FROM events WHERE session_id IS NULL AND received_at < ?').run(cutoff).changes;
+    if (events > 0 && ftsReady) db.query('DELETE FROM events_fts WHERE rowid NOT IN (SELECT id FROM events)').run();
+    return { sessions: old.length, events };
+  });
+  return run();
+}
+
+// VACUUM rewrites the whole file and blocks the server while it runs, so only do it
+// when a prune actually left a lot of free space behind.
+const VACUUM_MIN_FREE_BYTES = 32 * 1024 * 1024;
+
 export function pruneOldEvents(): void {
   if (!(RETENTION_DAYS > 0)) return;
-  const cutoff = Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000;
-  const info = db.query('DELETE FROM events WHERE received_at < ?').run(cutoff);
-  if (info.changes > 0) {
-    if (ftsReady)
-      try {
-        db.query('DELETE FROM events_fts WHERE rowid NOT IN (SELECT id FROM events)').run();
-      } catch {}
-    db.exec('VACUUM;');
-    console.log(`claude-agent-monitor: pruned ${info.changes} events older than ${RETENTION_DAYS}d`);
+  try {
+    const { sessions, events } = pruneOldSessions(RETENTION_DAYS);
+    if (!events) return;
+    const free = (db.query('PRAGMA freelist_count').get() as { freelist_count: number }).freelist_count;
+    const page = (db.query('PRAGMA page_size').get() as { page_size: number }).page_size;
+    if (free * page >= VACUUM_MIN_FREE_BYTES) db.exec('VACUUM;');
+    console.log(
+      `claude-agent-monitor: removed ${sessions} sessions (${events} events) with no activity for ${RETENTION_DAYS} days`,
+    );
+  } catch (err) {
+    console.error('claude-agent-monitor: pruning old sessions failed (nothing else is affected):', err);
   }
 }
 
@@ -126,26 +153,20 @@ export function recentEvents(limit: number): Event[] {
   return out;
 }
 
-export function recentSessionIds(limit: number): string[] {
+// The newest `limit` sessions with a signature that changes whenever a session gains
+// (or loses) rows — lets History re-read only the sessions that actually changed.
+export function recentSessionSigs(limit: number): { id: string; sig: string }[] {
   const rows = db
     .query(
-      'SELECT session_id, MAX(received_at) AS mx FROM events WHERE session_id IS NOT NULL GROUP BY session_id ORDER BY mx DESC LIMIT ?',
+      `SELECT session_id, MAX(received_at) AS mx, MAX(id) AS mid, COUNT(*) AS n
+       FROM events WHERE session_id IS NOT NULL GROUP BY session_id ORDER BY mx DESC LIMIT ?`,
     )
-    .all(limit) as { session_id: string }[];
-  return rows.map((r) => r.session_id);
-}
-
-export function eventsForSessions(ids: string[]): Event[] {
-  if (!ids.length) return [];
-  const placeholders = ids.map(() => '?').join(',');
-  const rows = db
-    .query(`SELECT payload FROM events WHERE session_id IN (${placeholders}) ORDER BY received_at`)
-    .all(...ids) as { payload: string }[];
-  return parseRows(rows);
+    .all(limit) as { session_id: string; mid: number; n: number }[];
+  return rows.map((r) => ({ id: r.session_id, sig: `${r.mid}:${r.n}` }));
 }
 
 export function eventsForSession(id: string): Event[] {
-  const rows = db.query('SELECT payload FROM events WHERE session_id = ? ORDER BY received_at').all(id) as {
+  const rows = db.query('SELECT payload FROM events WHERE session_id = ? ORDER BY received_at, id').all(id) as {
     payload: string;
   }[];
   return parseRows(rows);
@@ -240,15 +261,6 @@ export function searchEvents(q: string, limit: number): SearchHit[] {
 export function countEvents(): number {
   const r = db.query('SELECT COUNT(*) AS n FROM events').get() as { n: number };
   return r.n;
-}
-
-// Cheap signature that changes when new rows land, to invalidate History caches.
-export function eventsSig(): string {
-  const r = db.query('SELECT MAX(id) AS mx, COUNT(*) AS n FROM events').get() as {
-    mx: number | null;
-    n: number;
-  };
-  return `${r.mx ?? 0}:${r.n}`;
 }
 
 function parseRows(rows: { payload: string }[]): Event[] {

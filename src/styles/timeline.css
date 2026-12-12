@@ -174,3 +174,17 @@
 .turn[open] > .tbody {
   animation: fadeslide 0.18s ease;
 }
+
+/* "Show earlier rows" — an open turn only puts a slice of a very long turn in the DOM */
+.tl-more {
+  display: block;
+  width: 100%;
+  margin-top: var(--sp-2);
+  padding: var(--sp-2);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-md);
+}
+.tl-more:hover { color: var(--ink); border-color: var(--acc); }
+.tl-moreleft { color: var(--mut); }

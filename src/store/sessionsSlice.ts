@@ -1,6 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { applyEvent, tickHousekeeping, type SessionsState } from '../lib/ingest';
-import type { HookEvent } from '../lib/types';
+import { applyEvent, canHydrate, tickHousekeeping, type SessionsState } from '../lib/ingest';
+import type { HookEvent, Session } from '../lib/types';
 
 function loadDismissed(): Record<string, number> {
   try {
@@ -44,6 +44,12 @@ const sessionsSlice = createSlice({
       if (count === undefined || count >= state.effects.length) state.effects = [];
       else state.effects.splice(0, count);
     },
+    // Swap in a session rebuilt from its complete log (see useFullSession).
+    sessionHydrated(state, action: PayloadAction<Session>) {
+      const full = action.payload;
+      if (state.dismissed[full.id] != null) return;
+      if (canHydrate(state.sessions[full.id] as Session | undefined, full)) state.sessions[full.id] = full;
+    },
     // Card reappears if the session emits another event.
     removeSession(state, action: PayloadAction<string>) {
       delete state.sessions[action.payload];
@@ -52,5 +58,5 @@ const sessionsSlice = createSlice({
   },
 });
 
-export const { streamEvent, tick, clearEffects, removeSession } = sessionsSlice.actions;
+export const { streamEvent, tick, clearEffects, removeSession, sessionHydrated } = sessionsSlice.actions;
 export default sessionsSlice.reducer;

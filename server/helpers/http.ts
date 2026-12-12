@@ -28,6 +28,11 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 // never answers.
 export function fromDashboard(req: http.IncomingMessage): boolean {
   if (!String(req.headers['content-type'] || '').startsWith('application/json')) return false;
+  return fromLocalOrigin(req);
+}
+
+// No Origin (curl, the hook forwarder, the companion) or an Origin on this machine.
+export function fromLocalOrigin(req: http.IncomingMessage): boolean {
   const origin = req.headers.origin;
   if (!origin) return true;
   try {

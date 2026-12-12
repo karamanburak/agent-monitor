@@ -23,6 +23,7 @@ import { useToast } from './Toast';
 import AgentLane from './AgentLane';
 import Analysis from './Analysis';
 import TerminalActions from './TerminalActions';
+import { useFullSession } from '../hooks/useFullSession';
 import { useTerminal } from '../hooks/useTerminal';
 import Timeline from './Timeline';
 import Trace from './Trace';
@@ -110,6 +111,7 @@ export default function Detail({ session: s, onInspect }: { session: Session; on
   const usageUpdated = useAppSelector((u) => u.usage.updated);
   const now = useNow();
   const term = useTerminal();
+  useFullSession(s.id, !!s.full);
 
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [fitKey, setFitKey] = useState(0);

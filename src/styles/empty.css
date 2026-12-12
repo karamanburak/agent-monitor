@@ -40,6 +40,7 @@
 }
 .setup-warn {
   display: flex;
+  align-items: baseline;
   gap: var(--sp-2);
   font-size: var(--fs-base);
   line-height: 1.5;
@@ -49,6 +50,14 @@
   border-radius: var(--r-md);
   padding: var(--sp-2_5) var(--sp-3);
   margin-bottom: var(--sp-5);
+}
+.setup-warn > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.setup-warn svg {
+  flex: none;
+  align-self: center;
 }
 .setup-steps {
   list-style: decimal;
