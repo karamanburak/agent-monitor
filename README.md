@@ -1,5 +1,7 @@
 # claude-agent-monitor
 
+[![ci](https://github.com/karamanburak/agent-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/karamanburak/agent-monitor/actions/workflows/ci.yml)
+
 A fully local, live dashboard for watching Claude Code sessions and their
 subagents. Any other agent can feed it too — see [ADAPTERS.md](ADAPTERS.md).
 
@@ -16,7 +18,8 @@ nothing ever leaves your machine.
 
 ## Setup
 
-Requires [Bun](https://bun.sh). Cross-platform (macOS / Linux / Windows).
+Requires [Bun](https://bun.sh). Runs on macOS and Linux (the hook forwarder is a POSIX
+shell script using `ps` and `curl`); Go to terminal and the companion are macOS only.
 
 **1. Install & start the dashboard**
 
@@ -75,9 +78,8 @@ Claude Code (any repo/directory)
                       └─ React app (Redux store ingests the SSE stream)
 ```
 
-- **Backend** (`server/server.ts`): the same logic as the old `server.js`,
-  ported to TypeScript. Collects hook events, broadcasts them over SSE, persists
-  them to a local **SQLite** file (`events.db`, via built-in `bun:sqlite` — no
+- **Backend** (`server/server.ts`, runs on Bun): collects hook events, broadcasts them
+  over SSE, persists them to a local **SQLite** file (`events.db`, via built-in `bun:sqlite` — no
   server process, just a file in this folder), reads local token-usage from
   `~/.claude/projects/**/*.jsonl`, and replays past sessions with indexed
   queries. API only — the UI is served by Vite.
@@ -216,6 +218,44 @@ on the right.
   `Shift+R` to stop & hide it entirely, or toggle it from Settings / the
   command palette.
 
+## Desktop companion (macOS)
+
+An optional floating pixel-art character that sits on your desktop and mirrors
+the live agent status, so you can keep an eye on things without the dashboard
+tab open. It is a single Swift file with no dependencies and stays strictly
+local: it only reads `GET /events` from the backend on 127.0.0.1.
+
+```sh
+bun run companion      # build companion/build/AgentCompanion.app and launch it
+```
+
+| Mood     | Meaning                                   |
+| -------- | ----------------------------------------- |
+| wide eyes, red `!` | a session needs you (permission / input) |
+| scanning eyes, dots | at least one session is working    |
+| calm     | sessions are open but idle                |
+| asleep   | no active sessions                        |
+| grey     | the backend is not reachable              |
+
+The badge shows how many sessions need you (red) or are working (teal).
+Click opens the dashboard (straight to the longest-waiting session when one
+needs you), drag moves it (the spot is remembered), hovering makes it hop, and
+right-click gives size, style (smooth, flat, sketch, neon, pixel or retro),
+reset position, hide and quit. Control+Option+B hides it or brings it back
+from anywhere. If the dashboard is already open in Safari or a Chromium browser,
+a click switches to that tab instead of opening another one (macOS asks once
+for permission to control the browser).
+Open at login is toggled with `--login-item on|off|status`. Needs only the
+Xcode Command Line Tools.
+
+If the backend is not reachable when the companion starts (for example right
+after login), it runs `bun run dev` in this folder itself and stops that
+process again when you quit it. Turn that off with
+`defaults write local.agent-monitor.companion autoStartServer -bool NO`.
+
+Non-default ports: `defaults write local.agent-monitor.companion apiURL http://127.0.0.1:4000`
+(and `uiURL` for the dashboard address).
+
 ## Session Analyst
 
 Rules first, LLM second. The detectors in `server/analysis/detectors/` are pure
@@ -275,8 +315,15 @@ PostToolUseFailure · SubagentStop · Notification
 ## Notes
 
 - Event history lives in `events.db` (a local SQLite file — plain-text prompts
-  inside, do not share it). All history is kept (no rotation); any single string
-  field is truncated at `MAX_FIELD_CHARS` (20000) before storing.
+  inside, do not share it). Sessions with no activity for 90 days are deleted on
+  start and then daily — whole sessions, never half of one. Change the window
+  with `RETENTION_DAYS=180 bun run dev`, or keep everything with
+  `RETENTION_DAYS=0`. Any single string field is truncated at `MAX_FIELD_CHARS`
+  (20000) before storing.
+- Long sessions: the live stream replays only the most recent events, so opening
+  a session fetches its complete log once and rebuilds it — the timeline, trace
+  and counters always cover the whole session (up to 5000 rows; long turns show
+  200 rows at a time).
 - Change the port with `PORT=4000 bun run server/server.ts` (update
   `hook-forward.sh` and the proxy targets in `vite.config.ts` too).
 

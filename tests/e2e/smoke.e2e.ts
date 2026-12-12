@@ -106,10 +106,15 @@ class Page {
   }
   async goto(url: string) {
     await this.send('Page.navigate', { url });
-    await waitFor(() => this.eval<boolean>(`document.readyState === 'complete' && !!document.querySelector('.topbar')`), 'app shell');
+    await waitFor(
+      () => this.eval<boolean>(`document.readyState === 'complete' && !!document.querySelector('.topbar')`),
+      'app shell',
+    );
   }
   key(key: string, extra: Record<string, unknown> = {}) {
-    return this.eval(`window.dispatchEvent(new KeyboardEvent('keydown', ${JSON.stringify({ key, bubbles: true, ...extra })}))`);
+    return this.eval(
+      `window.dispatchEvent(new KeyboardEvent('keydown', ${JSON.stringify({ key, bubbles: true, ...extra })}))`,
+    );
   }
 }
 
@@ -124,9 +129,30 @@ async function post(e: Record<string, unknown>) {
   if (res.status !== 204) throw new Error(`POST /event → ${res.status}`);
   await Bun.sleep(10);
 }
-async function tool(sid: string, cwd: string, id: string, name: string, input: unknown, resp: unknown = { stdout: 'ok' }) {
-  await post({ hook_event_name: 'PreToolUse', session_id: sid, cwd, tool_name: name, tool_use_id: id, tool_input: input });
-  await post({ hook_event_name: 'PostToolUse', session_id: sid, cwd, tool_name: name, tool_use_id: id, tool_response: resp });
+async function tool(
+  sid: string,
+  cwd: string,
+  id: string,
+  name: string,
+  input: unknown,
+  resp: unknown = { stdout: 'ok' },
+) {
+  await post({
+    hook_event_name: 'PreToolUse',
+    session_id: sid,
+    cwd,
+    tool_name: name,
+    tool_use_id: id,
+    tool_input: input,
+  });
+  await post({
+    hook_event_name: 'PostToolUse',
+    session_id: sid,
+    cwd,
+    tool_name: name,
+    tool_use_id: id,
+    tool_response: resp,
+  });
 }
 async function seed() {
   const A = 'e2e-acme',
@@ -142,7 +168,12 @@ async function seed() {
     bcwd = '/tmp/e2e/billing-api';
   await post({ hook_event_name: 'SessionStart', session_id: B, cwd: bcwd });
   await post({ hook_event_name: 'UserPromptSubmit', session_id: B, cwd: bcwd, prompt: 'Run the migration' });
-  await post({ hook_event_name: 'Notification', session_id: B, cwd: bcwd, message: 'Claude needs your permission to use Bash' });
+  await post({
+    hook_event_name: 'Notification',
+    session_id: B,
+    cwd: bcwd,
+    message: 'Claude needs your permission to use Bash',
+  });
 }
 
 // ---------- run ----------
@@ -177,39 +208,66 @@ async function main() {
   procs.push({ kill: () => void vite.close() });
 
   const chrome = Bun.spawn(
-    [chromePath, '--headless=new', `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${path.join(TMP, 'chrome')}`,
-      '--no-first-run', '--no-default-browser-check', '--disable-extensions', 'about:blank'],
+    [
+      chromePath,
+      '--headless=new',
+      `--remote-debugging-port=${cdpPort}`,
+      `--user-data-dir=${path.join(TMP, 'chrome')}`,
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-extensions',
+      'about:blank',
+    ],
     { stdout: 'ignore', stderr: 'ignore' },
   );
   procs.push(chrome);
   const target = await waitFor(
-    () => fetch(`http://127.0.0.1:${cdpPort}/json/list`).then((r) => r.json()).then((l: any[]) => l.find((t) => t.type === 'page')),
+    () =>
+      fetch(`http://127.0.0.1:${cdpPort}/json/list`)
+        .then((r) => r.json())
+        .then((l: any[]) => l.find((t) => t.type === 'page')),
     'chrome',
   );
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r) => (ws.onopen = r));
   const page = new Page(ws);
-  await page.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
 
   await seed();
   await page.goto(UI);
   const select = (name: string) =>
-    page.eval(`[...document.querySelectorAll('.srow-main')].find((b) => b.textContent.includes(${JSON.stringify(name)}))?.click()`);
+    page.eval(
+      `[...document.querySelectorAll('.srow-main')].find((b) => b.textContent.includes(${JSON.stringify(name)}))?.click()`,
+    );
 
   console.log('e2e smoke');
   await check('rail lists both live sessions, needs-you first', async () => {
     const names = await waitFor(
-      () => page.eval<string[]>(`[...document.querySelectorAll('.srow .sname')].map((e) => e.textContent)`).then((n) => n.length >= 2 && n),
+      () =>
+        page
+          .eval<string[]>(`[...document.querySelectorAll('.srow .sname')].map((e) => e.textContent)`)
+          .then((n) => n.length >= 2 && n),
       'two rail rows',
     );
     if (!names[0].includes('billing-api')) throw new Error(`first row was "${names[0]}"`);
   });
   await check('top bar shows the needs-you pill', async () => {
-    await waitFor(() => page.eval<boolean>(`/1 needs you/.test(document.querySelector('.pill.needs.show')?.textContent || '')`), 'pill');
+    await waitFor(
+      () => page.eval<boolean>(`/1 needs you/.test(document.querySelector('.pill.needs.show')?.textContent || '')`),
+      'pill',
+    );
   });
   await check('waiting session shows the needs-you banner with its wait time', async () => {
     await select('billing-api');
-    await waitFor(() => page.eval<boolean>(`!!document.querySelector('.detail-view.waiting .dbanner .bwait')`), 'banner');
+    await waitFor(
+      () => page.eval<boolean>(`!!document.querySelector('.detail-view.waiting .dbanner .bwait')`),
+      'banner',
+    );
   });
   await check('terminal endpoint only obeys the dashboard; a session without terminal info explains why', async () => {
     // never drives a real terminal: the seeded sessions carry no terminal details
@@ -225,31 +283,69 @@ async function main() {
     if (!info.supported) return; // not macOS: the buttons are hidden, nothing more to check
     await waitFor(() => page.eval<boolean>(`!!document.querySelector('.dbanner .bterm')`), 'banner terminal button');
     await page.eval(`document.querySelector('.dbanner .bterm').click()`);
-    await waitFor(() => page.eval<boolean>(`/wasn't recorded/.test(document.body.textContent || '')`), 'no-term message');
+    await waitFor(
+      () => page.eval<boolean>(`/wasn't recorded/.test(document.body.textContent || '')`),
+      'no-term message',
+    );
   });
   await check('timeline marks the failed tool and labels the subagent by type', async () => {
     await select('acme-web');
-    await waitFor(() => page.eval<boolean>(`document.querySelectorAll('.trow.tool.failed').length === 1`), 'failed row');
-    await waitFor(() => page.eval<boolean>(`/Explore \\(/.test(document.querySelector('.dtl')?.textContent || '')`), 'Explore label');
+    await waitFor(
+      () => page.eval<boolean>(`document.querySelectorAll('.trow.tool.failed').length === 1`),
+      'failed row',
+    );
+    await waitFor(
+      () => page.eval<boolean>(`/Explore \\(/.test(document.querySelector('.dtl')?.textContent || '')`),
+      'Explore label',
+    );
   });
   await check('a tool finishing while the page is open stops showing "running"', async () => {
     // regression: live PostToolUse used to update only the pending copy of the entry
-    await post({ hook_event_name: 'PreToolUse', session_id: 'e2e-acme', cwd: '/tmp/e2e/acme-web', tool_name: 'Grep', tool_use_id: 'tu_live', tool_input: { pattern: 'x' } });
+    await post({
+      hook_event_name: 'PreToolUse',
+      session_id: 'e2e-acme',
+      cwd: '/tmp/e2e/acme-web',
+      tool_name: 'Grep',
+      tool_use_id: 'tu_live',
+      tool_input: { pattern: 'x' },
+    });
     await waitFor(() => page.eval<boolean>(`!!document.querySelector('.trow.tool.running')`), 'running row');
-    await post({ hook_event_name: 'PostToolUse', session_id: 'e2e-acme', cwd: '/tmp/e2e/acme-web', tool_name: 'Grep', tool_use_id: 'tu_live', tool_response: { stdout: 'x' } });
+    await post({
+      hook_event_name: 'PostToolUse',
+      session_id: 'e2e-acme',
+      cwd: '/tmp/e2e/acme-web',
+      tool_name: 'Grep',
+      tool_use_id: 'tu_live',
+      tool_response: { stdout: 'x' },
+    });
     await waitFor(() => page.eval<boolean>(`!document.querySelector('.trow.tool.running')`), 'row to finish');
   });
   await check('clicking a tool row opens the inspector and the pane makes room', async () => {
     await page.eval(`document.querySelector('.trow.tool')?.click()`);
-    await waitFor(() => page.eval<boolean>(`!!document.querySelector('.inspector.open') && document.body.classList.contains('inspopen')`), 'inspector');
+    await waitFor(
+      () =>
+        page.eval<boolean>(
+          `!!document.querySelector('.inspector.open') && document.body.classList.contains('inspopen')`,
+        ),
+      'inspector',
+    );
     await page.key('Escape');
     await waitFor(() => page.eval<boolean>(`!document.querySelector('.inspector.open')`), 'inspector to close');
   });
   await check('selection and view survive a reload via the URL', async () => {
     await page.eval(`[...document.querySelectorAll('.seg button')].find((b) => b.textContent === 'Trace')?.click()`);
-    await waitFor(() => page.eval<boolean>(`/s=e2e-acme/.test(location.search) && /view=trace/.test(location.search)`), 'URL params');
+    await waitFor(
+      () => page.eval<boolean>(`/s=e2e-acme/.test(location.search) && /view=trace/.test(location.search)`),
+      'URL params',
+    );
     await page.goto(await page.eval<string>('location.href'));
-    await waitFor(() => page.eval<boolean>(`document.querySelector('.dnames h1')?.textContent === 'acme-web' && !!document.querySelector('.detail-view.tracemode')`), 'restored selection');
+    await waitFor(
+      () =>
+        page.eval<boolean>(
+          `document.querySelector('.dnames h1')?.textContent === 'acme-web' && !!document.querySelector('.detail-view.tracemode')`,
+        ),
+      'restored selection',
+    );
   });
   await check('"?" cheatsheet lists every registered shortcut', async () => {
     await page.key('?', { shiftKey: true });
@@ -258,9 +354,59 @@ async function main() {
     await page.key('Escape');
   });
   await check('Stats splits live data from transcript usage', async () => {
-    await page.eval(`[...document.querySelectorAll('.topbar button')].find((b) => /Stats/.test(b.textContent))?.click()`);
-    const tabs = await waitFor(() => page.eval<string[]>(`[...document.querySelectorAll('.stattabs button')].map((b) => b.textContent)`).then((t) => (t.length ? t : null)), 'tabs');
+    await page.eval(
+      `[...document.querySelectorAll('.topbar button')].find((b) => /Stats/.test(b.textContent))?.click()`,
+    );
+    const tabs = await waitFor(
+      () =>
+        page
+          .eval<string[]>(`[...document.querySelectorAll('.stattabs button')].map((b) => b.textContent)`)
+          .then((t) => (t.length ? t : null)),
+      'tabs',
+    );
     if (tabs.join('|') !== 'Live now|Your usage') throw new Error(`tabs: ${tabs.join(', ')}`);
+  });
+  await check('a session longer than the live replay still opens complete, in pages', async () => {
+    // 1 prompt + 560 tool calls = 1122 events: more than the 1000 the stream replays on load,
+    // so only the full-log fetch can bring back the prompt and the first calls
+    const L = 'e2e-long',
+      lcwd = '/tmp/e2e/long-run';
+    const send = (e: Record<string, unknown>) =>
+      fetch(`${API}/event`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ source: 'claude', session_id: L, cwd: lcwd, ...e }),
+      });
+    await send({ hook_event_name: 'SessionStart' });
+    await send({ hook_event_name: 'UserPromptSubmit', prompt: 'LONGRUN first prompt' });
+    for (let i = 0; i < 560; i++) {
+      await send({
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Read',
+        tool_use_id: 'lt_' + i,
+        tool_input: { file_path: `f${i}.ts` },
+      });
+      await send({
+        hook_event_name: 'PostToolUse',
+        tool_name: 'Read',
+        tool_use_id: 'lt_' + i,
+        tool_response: { stdout: 'ok' },
+      });
+    }
+    await page.goto(UI);
+    await select('long-run');
+    await page.eval(`[...document.querySelectorAll('.seg button')].find((b) => b.textContent === 'List')?.click()`);
+    await waitFor(
+      () =>
+        page.eval<boolean>(
+          `/LONGRUN first prompt/.test(document.querySelector('.tl')?.textContent || '') && /560 tool calls/.test(document.querySelector('.dfoot')?.textContent || '')`,
+        ),
+      'first prompt and full tool count',
+    );
+    const rows = () => page.eval<number>(`document.querySelectorAll('.tl .trow.tool').length`);
+    if ((await rows()) !== 200) throw new Error(`${await rows()} rows in the DOM, expected the first page of 200`);
+    await page.eval(`document.querySelector('.tl-more')?.click()`);
+    await waitFor(async () => (await rows()) === 560, 'all 560 rows after "Show earlier rows"');
   });
 
   ws.close();

@@ -1,9 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// The React dev server runs on 5173; all API/SSE calls proxy to the local
-// Node/Bun backend on 3456 so the dashboard behaves identically in dev and
-// in the built (server-served) app. Everything stays on 127.0.0.1.
+// The React dev server runs on 5173 and proxies all API/SSE calls to the local
+// Bun backend on 3456 (the backend is API only — Vite serves the UI).
+// Everything stays on 127.0.0.1.
 // AGENT_MONITOR_API lets the e2e smoke test point the proxy at its own throwaway backend
 const API = process.env.AGENT_MONITOR_API || 'http://127.0.0.1:3456';
 

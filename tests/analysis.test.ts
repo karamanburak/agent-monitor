@@ -356,3 +356,33 @@ test('claude -p output: a single result object or an array of messages', () => {
   expect(resultMessage([{ type: 'system' }])).toEqual({});
   expect(resultMessage('nope')).toEqual({});
 });
+
+describe('history summary', () => {
+  test('one session is folded into its History row', async () => {
+    const { summarizeSession } = await import('../server/models/historySummary');
+    const events = [
+      ev('SessionStart', { cwd: '/repo' }),
+      prompt('first  thing'),
+      ...call('Bash', { command: 'ls' }),
+      ...call('Bash', { command: 'false' }, 'fail'),
+      prompt('second'),
+      ev('Stop', { last_assistant_message: 'done\nhere' }),
+      ev('SessionEnd'),
+    ];
+    const s = summarizeSession('s1', events);
+    expect(s).toMatchObject({
+      id: 's1',
+      cwd: '/repo',
+      events: events.length,
+      tools: 2,
+      fails: 1,
+      prompts: 2,
+      firstPrompt: 'first thing',
+      lastPrompt: 'second',
+      ended: true,
+      result: 'done here',
+    });
+    expect(s.firstSeen).toBe(events[0].received_at);
+    expect(s.lastSeen).toBe(events[events.length - 1].received_at);
+  });
+});

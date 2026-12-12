@@ -10,7 +10,10 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { createNextState as produce } from '@reduxjs/toolkit';
 import {
+  TIMELINE_CAP,
   applyEvent,
+  canHydrate,
+  fullSession,
   reconcileSubs,
   replaySession,
   settlePending,
@@ -18,6 +21,7 @@ import {
   type SessionsState,
 } from '../src/lib/ingest';
 import type { HookEvent, Session } from '../src/lib/types';
+import { rel } from '../src/lib/format';
 import { buildTurns } from '../src/lib/turns';
 
 const SID = 'sess-1';
@@ -69,12 +73,22 @@ describe('session lifecycle', () => {
       s,
       ev('UserPromptSubmit', {
         prompt: 'x',
-        term: { tty: '/dev/ttys007', program: 'tmux', app: 'com.mitchellh.ghostty', tmux: '/tmp/tmux-501/default,1,1', pane: '%4' },
+        term: {
+          tty: '/dev/ttys007',
+          program: 'tmux',
+          app: 'com.mitchellh.ghostty',
+          tmux: '/tmp/tmux-501/default,1,1',
+          pane: '%4',
+        },
       }),
       true,
     );
     expect(s.sessions[SID].termLabel).toBe('Ghostty · tmux');
-    applyEvent(s, ev('UserPromptSubmit', { prompt: 'y', term: { tty: '/dev/ttys003', program: 'Apple_Terminal' } }), true);
+    applyEvent(
+      s,
+      ev('UserPromptSubmit', { prompt: 'y', term: { tty: '/dev/ttys003', program: 'Apple_Terminal' } }),
+      true,
+    );
     expect(s.sessions[SID].termLabel).toBe('Terminal');
   });
 
@@ -372,15 +386,75 @@ describe('pending scoping & timeline bounds', () => {
     expect(sess.pending.sub1).toBeUndefined();
   });
 
-  test('the timeline is capped at 120 entries and dropped pending tools are cleaned up', () => {
+  test('a long session keeps its whole timeline (well past the old 120-row cap)', () => {
     const s = state();
-    for (let i = 0; i < 130; i++) {
-      applyEvent(s, ev('PreToolUse', { tool_name: 'T', tool_use_id: 'id' + i }), true);
+    for (let i = 0; i < 300; i++) applyEvent(s, ev('PreToolUse', { tool_name: 'T', tool_use_id: 'id' + i }), true);
+    expect(s.sessions[SID].timeline.length).toBe(300);
+    expect(s.sessions[SID].pending.id0).toBeDefined();
+  });
+
+  test('the timeline is capped and dropped pending tools are cleaned up', () => {
+    const s = state();
+    const n = TIMELINE_CAP + 10;
+    for (let i = 0; i < n; i++) {
+      applyEvent(s, ev('PreToolUse', { tool_name: 'T', tool_use_id: 'id' + i }), false);
     }
     const sess = s.sessions[SID];
-    expect(sess.timeline.length).toBeLessThanOrEqual(120);
+    expect(sess.timeline.length).toBe(TIMELINE_CAP);
     expect(sess.pending.id0).toBeUndefined(); // oldest dropped from timeline → removed from pending
-    expect(sess.pending.id129).toBeDefined(); // newest still pending
+    expect(sess.pending['id' + (n - 1)]).toBeDefined(); // newest still pending
+  });
+});
+
+describe('full-session hydration', () => {
+  const log = () => [
+    ev('SessionStart', { cwd: '/repo' }),
+    ev('UserPromptSubmit', { prompt: 'go' }),
+    ev('PreToolUse', { tool_name: 'Bash', tool_use_id: 'a' }),
+    ev('PostToolUse', { tool_name: 'Bash', tool_use_id: 'a' }),
+  ];
+
+  test('fullSession rebuilds the session from its complete log and marks it full', () => {
+    const full = fullSession(SID, log());
+    expect(full?.full).toBe(true);
+    expect(full?.timeline.length).toBe(3);
+    expect(full?.toolCount).toBe(1);
+    expect(fullSession('other', log())).toBeNull();
+  });
+
+  test('a rebuild replaces a live session that only saw the tail', () => {
+    const events = log();
+    const s = state();
+    applyEvent(s, events[3], true); // the live stream only replayed the last event
+    const full = fullSession(SID, events)!;
+    expect(canHydrate(s.sessions[SID], full)).toBe(true);
+    expect(canHydrate(undefined, full)).toBe(true);
+  });
+
+  test('a rebuild that is behind the live session is rejected (an event landed mid-fetch)', () => {
+    const events = log();
+    const full = fullSession(SID, events)!;
+    const s = state();
+    for (const e of events) applyEvent(s, e, true);
+    applyEvent(s, ev('PreToolUse', { tool_name: 'Read', tool_use_id: 'b' }), true);
+    expect(canHydrate(s.sessions[SID], full)).toBe(false);
+  });
+});
+
+describe('rel()', () => {
+  const ago = (ms: number) => rel(Date.now() - ms);
+  const H = 3600_000;
+  const D = 24 * H;
+  test('switches unit at each boundary instead of counting hours forever', () => {
+    expect(ago(2000)).toBe('now');
+    expect(ago(30_000)).toBe('30s');
+    expect(ago(5 * 60_000)).toBe('5m');
+    expect(ago(23 * H)).toBe('23h');
+    expect(ago(25 * H)).toBe('1d');
+    expect(ago(29 * D)).toBe('29d');
+    expect(ago(900 * H)).toBe('1mo'); // was "900h"
+    expect(ago(300 * D)).toBe('10mo');
+    expect(ago(400 * D)).toBe('1y');
   });
 });
 
@@ -446,7 +520,6 @@ describe('tickHousekeeping', () => {
     expect(s.eventTimes).toEqual([now - 1_000]);
   });
 });
-
 
 // The live app runs applyEvent inside Redux Toolkit's Immer reducer — one
 // produce() per SSE event. A tool entry lives in both `pending` and `timeline`;

@@ -13,7 +13,8 @@
     "test:e2e": "bun tests/e2e/smoke.e2e.ts",
     "lint": "biome lint .",
     "format": "biome format --write .",
-    "check": "biome check --write ."
+    "check": "biome check --write .",
+    "companion": "companion/build.sh --run"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.132.1",
