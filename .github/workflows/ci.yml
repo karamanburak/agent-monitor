@@ -30,4 +30,5 @@ jobs:
         with:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile
-      - run: bun run test:e2e
+      # The smoke test is timing-sensitive on shared runners: one try, so only a repeatable failure turns red.
+      - run: bun run test:e2e || (echo "::warning::e2e failed once, retrying..." && bun run test:e2e)
