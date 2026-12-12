@@ -12,6 +12,9 @@ events.db-wal
 events.db-shm
 *.ndjson
 
+# Session Analyst settings (provider choice, cloud consent) — per machine
+analyst-settings.json
+
 # runtime logs
 *.log
 
@@ -27,3 +30,6 @@ events.db-shm
 # local env / secrets
 .env
 .env.*
+
+# database snapshots (plain-text prompts inside)
+backups/
